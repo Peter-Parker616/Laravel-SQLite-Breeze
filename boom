@@ -1,0 +1,100 @@
+laravel new projeto_noticias
+# ou se for via Composer
+composer create-project laravel/laravel projeto_noticias
+cd projeto_noticias
+No .env escolhe:
+
+🔹 SQLite (mais simples pra testar):
+
+env
+Copiar código
+DB_CONNECTION=sqlite
+DB_DATABASE=/absolute/path/database.sqlite
+Depois cria o arquivo vazio:
+
+bash
+Copiar código
+touch database/database.sqlite
+🔹 MySQL (se quiser mais parrudo):
+
+env
+Copiar código
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=projeto_noticias
+DB_USERNAME=root
+DB_PASSWORD=
+bash
+Copiar código
+composer require laravel/breeze --dev
+php artisan breeze:install
+npm install && npm run dev
+php artisan migrate
+Isso já solta login, registro e reset de senha lindão.
+
+bash
+php artisan make:model Noticia -m
+No migration (database/migrations/...create_noticias_table.php):
+
+php
+
+Schema::create('noticias', function (Blueprint $table) {
+    $table->id();
+    $table->string('titulo');
+    $table->text('conteudo');
+    $table->foreignId('user_id')->constrained()->onDelete('cascade');
+    $table->timestamps();
+});
+E roda:
+
+bash
+Copiar código
+php artisan migrate
+5. Configurar o relacionamento User ↔ Noticia
+No app/Models/User.php:
+
+php
+Copiar código
+public function noticias()
+{
+    return $this->hasMany(Noticia::class);
+}
+No app/Models/Noticia.php:
+
+php
+Copiar código
+public function user()
+{
+    return $this->belongsTo(User::class);
+}
+6. Criar o CRUD de Notícias (com autenticação)
+bash
+Copiar código
+php artisan make:controller NoticiaController --resource --model=Noticia
+No routes/web.php:
+
+php
+Copiar código
+use App\Http\Controllers\NoticiaController;
+
+Route::middleware(['auth'])->group(function () {
+    Route::resource('noticias', NoticiaController::class);
+});
+7. Exemplo no Controller (salvando com usuário autenticado)
+php
+Copiar código
+public function store(Request $request)
+{
+    $request->validate([
+        'titulo' => 'required|max:255',
+        'conteudo' => 'required',
+    ]);
+
+    $request->user()->noticias()->create([
+        'titulo' => $request->titulo,
+        'conteudo' => $request->conteudo,
+    ]);
+
+    return redirect()->route('noticias.index')->with('success', 'Notícia criada!');
+}
